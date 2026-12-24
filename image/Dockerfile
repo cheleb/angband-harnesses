@@ -9,28 +9,28 @@ ARG NODE=node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0c
 
 FROM ${NODE} AS claude-build
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.332
+ARG CLAUDE_CODE_VERSION=2.1.358
 RUN npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
 
 FROM ${ZULU}
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=cli/cli extractVersion=^v(?<version>.+)$
-ARG GH_VERSION=2.106.1
+ARG GH_VERSION=2.108.0
 # renovate: datasource=github-releases depName=VirtusLab/scala-cli extractVersion=^v(?<version>.+)$
-ARG SCALA_CLI_VERSION=1.19.0
+ARG SCALA_CLI_VERSION=1.20.0
 # GitHub's digests of the release's launchers: update them with the version.
-ARG SCALA_CLI_SHA256_AMD64=a1abc4164543937b9eb98b640983d4d3084aee989ffa03286a926b1a2fe14254
-ARG SCALA_CLI_SHA256_ARM64=dda8a8a277e202cea7a44d0bbb272c0bf67619c94e1c983359e9f244ea0d9e15
+ARG SCALA_CLI_SHA256_AMD64=851f337e64168fcb884d747ec44d45ced66b4426ce2b0a1b95c920118e197d29
+ARG SCALA_CLI_SHA256_ARM64=ee1dc0737db11ce554d3d409848161dc1f9234e6b340dd3ed115fa2aaa23fa6c
 # renovate: datasource=github-releases depName=sbt/sbt extractVersion=^v(?<version>.+)$
-ARG SBT_VERSION=2.1.2
+ARG SBT_VERSION=2.1.4
 # GitHub's digest of the release's sbt-<version>.tgz (the runner script and its launcher jar, for any architecture).
-ARG SBT_SHA256=e6e647d04c8308507080993b0f41bed7e6a2964a3fc3482feeb52514930a8c64
+ARG SBT_SHA256=1b767fcb1627d05eb1ede04f2287b182ba053d17f1b4f768e14c8cc0e2d85405
 # renovate: datasource=github-releases depName=coursier/coursier extractVersion=^v(?<version>.+)$
 ARG COURSIER_VERSION=2.1.27
 ARG COURSIER_SHA256_AMD64=9bf62b300a043260f39bc738ddb90dd02a1d2cc998931251614e1749d3231e07
 ARG COURSIER_SHA256_ARM64=dc85935416e54047233a9ffa449636b02673c5d8bbb6468e949f2f4350f80df1
 # renovate: datasource=maven depName=org.virtuslab:orca-shell_3
-ARG ORCA_VERSION=0.2.1
+ARG ORCA_VERSION=0.2.3
 
 # The contract layer, as Angband's images/agent, except the user's home: /workspace/home, Angband's HOME for agents
 # (the workspace volume). scala-cli (a native binary) and the JVM take the home from /etc/passwd, not from $HOME.

@@ -37,6 +37,6 @@ What building the Orca image taught, in the style of Angband's `docs/learnings.m
 - **A flow has no public way to report a step** (`ctx.emit` is private to Orca), but stages are shown and committed. A stage per test run and per fix turn makes the gate visible in the log and in git.
 - **An agent told when it may change a test will decline otherwise, and say so.** Given a deliberately wrong test unrelated to its task, the agent changed nothing and explained why, naming the commit that broke it. Asking again only repeated that: six identical turns. A fix turn that changes nothing (HEAD and the work tree outside `.orca/`) now ends the loop.
 - **Orca's terminal shows only the first line of a failure.** The rest is in the run's trace. The first line has to say why.
-- **Orca's "incompatible version" question after a failure is a false alarm in 0.2.1.** Its compile check passes `--java-prop` to `scala-cli compile`, which refuses it, so every failed flow gets it, built-in ones included.
+- **Orca's "incompatible version" question after a failure is a false alarm in 0.2.1.** Its compile check passes `--java-prop` to `scala-cli compile`, which refuses it, so every failed flow gets it, built-in ones included. Fixed in 0.2.3.
 - **`COPY --chmod` on a directory sets the directory's mode too.** With 644 it can't be entered: copy directories without it.
 - **A `-` in a script's name makes a Scala warning** (`quick$minustested_sc`): scala-cli turns the file name into an object name. The flows use `_`.

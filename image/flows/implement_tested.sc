@@ -2,8 +2,8 @@
 // fixed, then reviewed once; a final review loop checks the whole change, the tests run again, and the PR opens only
 // if they pass. The tests are the project's `test` commands (.orca/settings.properties), which Orca's built-in flows
 // never run.
-//> using scala 3.9.0
-//> using dep "org.virtuslab::orca:0.2.1"
+//> using scala 3.10.1
+//> using dep "org.virtuslab::orca:0.2.3"
 //> using jvm 21
 //> using file /usr/share/angband-orca/lib/TestGate.scala
 
@@ -21,7 +21,7 @@ flow(OrcaArgs(args)):
   val plan = stage("Plan"):
     Plan.autonomous.from(userPrompt, planningAgent).value
 
-  val taskOpenFindings =
+  val taskReviews =
     for task <- plan.tasks yield
       stage(s"Task: ${task.title}"):
         val session = codingAgent.session("implementer", seed = plan.brief)
@@ -34,7 +34,7 @@ flow(OrcaArgs(args)):
         )
 
   // Nothing reviews after this loop, so it gets more fix turns; the tests run after it, and gate the PR.
-  val (openFindings, failures) = stage("Final review"):
+  val (review, failures) = stage("Final review"):
     val finalFixer = codingAgent.session("final-fixer", seed = plan.brief)
     val open = reviewAndFixLoop(
       coderSession = finalFixer,
@@ -42,12 +42,12 @@ flow(OrcaArgs(args)):
       task = Task(Title("The whole planned change"), plan.brief),
       diff = ReviewDiff.WholeRun,
       maxFixTurns = 5,
-      priorOpenFindings = taskOpenFindings.flatMap(_.findings)
+      priorReviews = taskReviews
     )
     (open, TestGate.runAndFix(finalFixer, maxFixTurns = 3))
   TestGate.require(failures)
 
   openPrIfGitHub(
     summarisingAgent = codingAgent,
-    openFindings = openFindings
+    review = review
   )

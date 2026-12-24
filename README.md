@@ -70,7 +70,7 @@ test commands), and commits it with the PR. Review it: it's the repository's own
 
 ## Flows that run the tests: `quick_tested`, `implement_tested`
 
-**Orca 0.2.1's built-in flows never run a project's tests.** Their review loop runs the `format` and `lint`
+**Orca 0.2.3's built-in flows never run a project's tests.** Their review loop runs the `format` and `lint`
 commands of `.orca/settings.properties`; the `test` command is only a hint in a prompt (`reproduceBug`). The coding
 agent may run the tests on its own, but nothing requires it.
 
@@ -95,10 +95,6 @@ The flows are in `/usr/share/angband-orca/flows`, with their shared code in `/us
 compiled when the image is built, so they download nothing. The `orca` wrapper links them into Orca's global flows
 directory (`~/.config/orca/flows`, in `HOME`), which is how Orca finds them by name; a file of the same name you put
 there yourself is left alone.
-
-**A known Orca 0.2.1 message after any failed run:** "This flow pins an orca version incompatible with the shell". It's
-wrong. After a failure, Orca's shell checks the flow with `scala-cli compile … --java-prop …`, and `compile` doesn't
-accept `--java-prop`: the check fails for every flow, built-in ones included.
 
 ## Several tasks at once: worktrees
 

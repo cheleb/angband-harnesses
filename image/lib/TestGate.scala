@@ -1,5 +1,5 @@
 // The test gate of angband-orca's flows (/usr/share/angband-orca/flows): runs the project's `test` commands, which
-// Orca 0.2.1 reads from .orca/settings.properties but never runs itself (its review loop runs `format` and `lint`
+// Orca 0.2.3 reads from .orca/settings.properties but never runs itself (its review loop runs `format` and `lint`
 // only), and hands a failure to the coding session to fix.
 import orca.{*, given}
 
@@ -44,7 +44,7 @@ object TestGate:
     * declined, and asking again won't help. Returns what still fails, then the agent's last answer when it declined:
     * empty when the tests pass.
     */
-  def runAndFix(session: FlowSession, maxFixTurns: Int)(using FlowContext, FlowControl): List[String] =
+  def runAndFix(session: FlowSession, maxFixTurns: Int)(using FlowContext, FlowControl, Host): List[String] =
     def loop(turn: Int): List[String] =
       val failures = stage("Tests")(runAll())
       if failures.isEmpty || turn >= maxFixTurns then failures
@@ -73,7 +73,7 @@ object TestGate:
     if failures.nonEmpty then
       val (declined, failed) = failures.partition(_.startsWith(Declined))
       val why = declined.headOption
-        .map(d => s": the coding agent declined to fix them (${d.stripPrefix(Declined).linesIterator.nextOption.getOrElse("")})")
+        .map(d => s": the coding agent declined to fix them (${d.stripPrefix(Declined).linesIterator.nextOption().getOrElse("")})")
         .getOrElse(" after the fix turns")
       val first = s"${failed.size} test command(s) still fail$why; no PR opened"
       throw OrcaFlowException((first :: failures).mkString("\n\n"))
