@@ -35,6 +35,9 @@ jobs:
             claude.cache-from=type=gha,scope=claude-${{ matrix.runner }}
             claude.cache-to=type=gha,scope=claude-${{ matrix.runner }},mode=max
             claude-orca.cache-from=type=gha,scope=claude-${{ matrix.runner }}
+            antigravity.cache-from=type=gha,scope=antigravity-${{ matrix.runner }}
+            antigravity.cache-to=type=gha,scope=antigravity-${{ matrix.runner }},mode=max
+            antigravity-orca.cache-from=type=gha,scope=antigravity-${{ matrix.runner }}
       - run: make -k -j2 --output-sync smoke-images
       - run: make trust
 

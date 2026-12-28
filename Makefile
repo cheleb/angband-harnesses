@@ -8,14 +8,14 @@ RUN := docker run --rm --read-only --tmpfs /tmp:exec --tmpfs /workspace:uid=1000
 # $(call smoke,IMAGE,SCRIPT): one smoke test script, with no network.
 smoke = $(RUN) --network none -v "$(CURDIR)/$(2):/smoke.sh:ro" $(1):$(TAG) sh /smoke.sh
 
-.PHONY: images smoke-images smoke-base smoke-orca-base smoke-claude smoke-claude-orca trust
+.PHONY: images smoke-images smoke-base smoke-orca-base smoke-claude smoke-claude-orca smoke-antigravity smoke-antigravity-orca trust
 
 # Every image (docker-bake.hcl), for this machine's architecture. One alone: docker buildx bake --load claude
 images:
 	TAG=$(TAG) docker buildx bake --load
 
 # Their smoke tests; `make -j4 smoke-images` runs them side by side. The contract's on every image, then its parts'.
-smoke-images: smoke-base smoke-orca-base smoke-claude smoke-claude-orca
+smoke-images: smoke-base smoke-orca-base smoke-claude smoke-claude-orca smoke-antigravity smoke-antigravity-orca
 
 smoke-base:
 	$(call smoke,angband-agent-base,contract/smoke.sh)
@@ -32,6 +32,15 @@ smoke-claude-orca:
 	$(call smoke,angband-agent-claude-orca,contract/smoke.sh)
 	$(call smoke,angband-agent-claude-orca,harnesses/claude/smoke.sh)
 	$(call smoke,angband-agent-claude-orca,orca/smoke.sh)
+
+smoke-antigravity:
+	$(call smoke,angband-agent-antigravity,contract/smoke.sh)
+	$(call smoke,angband-agent-antigravity,harnesses/antigravity/smoke.sh)
+
+smoke-antigravity-orca:
+	$(call smoke,angband-agent-antigravity-orca,contract/smoke.sh)
+	$(call smoke,angband-agent-antigravity-orca,harnesses/antigravity/smoke.sh)
+	$(call smoke,angband-agent-antigravity-orca,orca/smoke.sh)
 
 # Orca's native launchers (scala-cli, cs) take their trust store from JAVA_TOOL_OPTIONS. Needs the network; downloads
 # nothing.
