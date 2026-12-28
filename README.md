@@ -8,8 +8,10 @@ Apache-2.0. It was `angband-orca` until 2026-12-28.
 |-------|-------------|-----------|
 | `angband-agent-base` | Debian 13 and the contract: user 10001, `git`, `gh`, `curl`, `jq`, `ripgrep` | `ghcr.io/cheleb/angband-agent-base` |
 | `angband-agent-claude` | the base, and Claude Code | no: built where it's used |
+| `angband-agent-antigravity` | the base, and Antigravity CLI (`agy`) | no |
 | `angband-agent-orca-base` | the same contract on Azul's JDK 21 image, with [Orca](#orca), `sbt`, `scala-cli` and `cs` | `ghcr.io/cheleb/angband-agent-orca-base` |
 | `angband-agent-claude-orca` | the Orca base, and Claude Code | no |
+| `angband-agent-antigravity-orca` | the Orca base, and Antigravity CLI. Orca's flows don't run `agy` yet | no |
 
 ```sh
 make images          # the bases and the harnesses' images, for this machine's architecture
@@ -30,7 +32,17 @@ releases differ.
 `wrapper.sh`; a target per base in `docker-bake.hcl`; a `smoke-<name>` for each in the `Makefile`. Its hosts and credentials are
 Angband's, never listed here.
 
-**Versions** are `ARG`s, bumped by Renovate. Parent images are pinned by digest.
+**Versions** are `ARG`s, bumped by Renovate. Parent images are pinned by digest. `agy`'s two checksums are in its recipe too:
+a version bump must update them, or the build stops.
+
+## `agy`
+
+- **Its key** is `GEMINI_API_KEY`. The wrapper sets `modelProvider` in `~/.gemini/antigravity-cli/settings.json`: without it,
+  `agy` ignores the key and waits for a Google sign-in.
+- **Its model** is *Gemini 3.6 Flash (Low)* in a new HOME, because `agy`'s own default, Gemini 4 Neon, refuses every request on a
+  free key. With a paid key, choose another with `/model` (kept) or `--model` (one run); `agy models` lists them.
+- **Its first interactive start** shows Google's terms and asks whether Google may use your interactions (unticked). The
+  image doesn't answer for you. `agy -p` doesn't ask.
 
 # Orca
 

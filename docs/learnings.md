@@ -40,3 +40,10 @@ What building the Orca image taught, in the style of Angband's `docs/learnings.m
 - **Orca's "incompatible version" question after a failure is a false alarm in 0.2.1.** Its compile check passes `--java-prop` to `scala-cli compile`, which refuses it, so every failed flow gets it, built-in ones included. Fixed in 0.2.3.
 - **`COPY --chmod` on a directory sets the directory's mode too.** With 644 it can't be entered: copy directories without it.
 - **A `-` in a script's name makes a Scala warning** (`quick$minustested_sc`): scala-cli turns the file name into an object name. The flows use `_`.
+
+## Antigravity
+
+- **A first-run screen isn't always one to skip.** `claude`'s calls a host agents can't reach, so its wrapper marks it done. `agy`'s
+  works offline, and holds Google's terms and a consent to data collection: a wrapper that marked it done would hide both.
+- **`agy` replaces a model name it doesn't know with its default,** with one line in the terminal. It wants the exact name,
+  effort included (`Gemini 3.6 Flash (Low)`): the smoke test looks it up in `agy models`, which answers with no network.
