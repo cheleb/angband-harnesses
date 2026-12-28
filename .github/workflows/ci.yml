@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The base and the harnesses' images (docker-bake.hcl) on both architectures, each on a native runner, then the smoke
+  # The bases and the harnesses' images (docker-bake.hcl) on both architectures, each on a native runner, then the smoke
   # tests with no network. Built, not pushed: an image with a harness is never published (angband-synth,
   # plans/agent-images.md).
   images:
@@ -17,7 +17,7 @@ jobs:
       matrix:
         runner: [ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,12 +30,16 @@ jobs:
           set: |
             base.cache-from=type=gha,scope=base-${{ matrix.runner }}
             base.cache-to=type=gha,scope=base-${{ matrix.runner }},mode=max
+            orca-base.cache-from=type=gha,scope=orca-base-${{ matrix.runner }}
+            orca-base.cache-to=type=gha,scope=orca-base-${{ matrix.runner }},mode=max
             claude.cache-from=type=gha,scope=claude-${{ matrix.runner }}
             claude.cache-to=type=gha,scope=claude-${{ matrix.runner }},mode=max
-      - run: make smoke-images
+            claude-orca.cache-from=type=gha,scope=claude-${{ matrix.runner }}
+      - run: make -k -j2 --output-sync smoke-images
+      - run: make trust
 
-  # The base alone, to GHCR, from main: one tag per architecture, then `main` for both (publish-base).
-  push-base:
+  # The bases alone, to GHCR, from main: one tag per architecture, then `main` for both (publish-bases).
+  push-bases:
     if: github.event_name == 'push'
     needs: images
     strategy:
@@ -59,21 +63,26 @@ jobs:
       - uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
           source: .
-          targets: base
+          targets: bases
           push: true
           set: |
             base.tags=ghcr.io/cheleb/angband-agent-base:main-${{ matrix.arch }}
             base.cache-from=type=gha,scope=base-${{ matrix.runner }}
-            base.labels.org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            base.labels.org.opencontainers.image.revision=${{ github.sha }}
+            orca-base.tags=ghcr.io/cheleb/angband-agent-orca-base:main-${{ matrix.arch }}
+            orca-base.cache-from=type=gha,scope=orca-base-${{ matrix.runner }}
+            *.labels.org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            *.labels.org.opencontainers.image.revision=${{ github.sha }}
 
-  publish-base:
-    needs: push-base
+  publish-bases:
+    needs: push-bases
+    strategy:
+      matrix:
+        image: [angband-agent-base, angband-agent-orca-base]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {packages: write}
     env:
-      IMAGE: ghcr.io/cheleb/angband-agent-base
+      IMAGE: ghcr.io/cheleb/${{ matrix.image }}
     steps:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -84,27 +93,3 @@ jobs:
       - run: |
           docker buildx imagetools create -t "$IMAGE:main" "$IMAGE:main-amd64" "$IMAGE:main-arm64"
           docker buildx imagetools inspect "$IMAGE:main"
-
-  # The Orca image on both architectures, each on a native runner, then the smoke tests with no network (decision 9).
-  image:
-    strategy:
-      matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: image
-          tags: 
-            angband/orca:dev
-          load: true
-          push: false
-          cache-from: type=gha,scope=orca-${{ matrix.runner }}
-          cache-to: type=gha,scope=orca-${{ matrix.runner }},mode=max
-      - run: make smoke
-      - run: make trust
