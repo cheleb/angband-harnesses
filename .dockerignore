@@ -1,0 +1,3 @@
+# For base.Dockerfile, whose context is the repository: the contract only.
+*
+!contract
