@@ -1,41 +1,39 @@
-IMAGE ?= angband/orca:dev
 TAG ?= dev
 # Every base has the same Debian release: contract/smoke.sh fails otherwise.
 DEBIAN_RELEASE := trixie
 
-# As Angband runs agents: a read-only root, a fresh HOME, user 10001. And no network.
-SMOKE := docker run --rm --network none --read-only --tmpfs /tmp:exec --tmpfs /workspace:uid=10001,gid=10001 \
+# As Angband runs agents: a read-only root, a fresh HOME, user 10001.
+RUN := docker run --rm --read-only --tmpfs /tmp:exec --tmpfs /workspace:uid=10001,gid=10001 \
 	-e HOME=/workspace/home -e DEBIAN_RELEASE=$(DEBIAN_RELEASE)
+# $(call smoke,IMAGE,SCRIPT): one smoke test script, with no network.
+smoke = $(RUN) --network none -v "$(CURDIR)/$(2):/smoke.sh:ro" $(1):$(TAG) sh /smoke.sh
 
-.PHONY: images smoke-images smoke-base smoke-claude image smoke trust
+.PHONY: images smoke-images smoke-base smoke-orca-base smoke-claude smoke-claude-orca trust
 
-# The images made from a base and a harness (docker-bake.hcl), for this machine's architecture. One alone:
-# docker buildx bake --load claude
+# Every image (docker-bake.hcl), for this machine's architecture. One alone: docker buildx bake --load claude
 images:
 	TAG=$(TAG) docker buildx bake --load
 
-smoke-images: smoke-base smoke-claude
+# Their smoke tests; `make -j4 smoke-images` runs them side by side. The contract's on every image, then its parts'.
+smoke-images: smoke-base smoke-orca-base smoke-claude smoke-claude-orca
 
 smoke-base:
-	$(SMOKE) -v "$(CURDIR)/contract/smoke.sh:/smoke.sh:ro" angband-agent-base:$(TAG) sh /smoke.sh
+	$(call smoke,angband-agent-base,contract/smoke.sh)
 
-# The contract's tests again, on the harness's image, then its own.
+smoke-orca-base:
+	$(call smoke,angband-agent-orca-base,contract/smoke.sh)
+	$(call smoke,angband-agent-orca-base,orca/smoke.sh)
+
 smoke-claude:
-	$(SMOKE) -v "$(CURDIR)/contract/smoke.sh:/smoke.sh:ro" angband-agent-claude:$(TAG) sh /smoke.sh
-	$(SMOKE) -v "$(CURDIR)/harnesses/claude/smoke.sh:/smoke.sh:ro" angband-agent-claude:$(TAG) sh /smoke.sh
+	$(call smoke,angband-agent-claude,contract/smoke.sh)
+	$(call smoke,angband-agent-claude,harnesses/claude/smoke.sh)
 
-# The Orca image, on its own Dockerfile until it moves onto the shared contract (angband-synth, plans/agent-images.md,
-# step 4). CI builds amd64 and arm64 on native runners.
-image:
-	docker build -t $(IMAGE) image
+smoke-claude-orca:
+	$(call smoke,angband-agent-claude-orca,contract/smoke.sh)
+	$(call smoke,angband-agent-claude-orca,harnesses/claude/smoke.sh)
+	$(call smoke,angband-agent-claude-orca,orca/smoke.sh)
 
-# Its smoke tests.
-smoke:
-	docker run --rm --network none --read-only --tmpfs /tmp --tmpfs /workspace:uid=10001,gid=10001 \
-	  -e HOME=/workspace/home -v "$(CURDIR)/image/smoke.sh:/smoke.sh:ro" $(IMAGE) sh /smoke.sh
-
-# The native launchers (scala-cli, cs) take their trust store from JAVA_TOOL_OPTIONS. Needs the network; downloads
+# Orca's native launchers (scala-cli, cs) take their trust store from JAVA_TOOL_OPTIONS. Needs the network; downloads
 # nothing.
 trust:
-	docker run --rm --read-only --tmpfs /tmp --tmpfs /workspace:uid=10001,gid=10001 \
-	  -e HOME=/workspace/home -v "$(CURDIR)/image/trust.sh:/trust.sh:ro" $(IMAGE) sh /trust.sh
+	$(RUN) -v "$(CURDIR)/orca/trust.sh:/trust.sh:ro" angband-agent-orca-base:$(TAG) sh /trust.sh

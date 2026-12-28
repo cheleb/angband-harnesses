@@ -1,7 +1,7 @@
 #!/bin/sh
 # Angband's agent image contract, version 1 (angband-synth, docs/guide/10-agent-images.md), on a Debian image: git, gh,
 # curl, the tools the harnesses' wrappers need, user 10001 and the contract file. Every base runs it, as root:
-#   COPY contract/ /tmp/contract/
+#   COPY --from=contract . /tmp/contract/
 #   RUN GH_VERSION=… sh /tmp/contract/install.sh
 # KEEP_CA=1 leaves Debian's CA bundle in place, for a base with downloads of its own to do: it then runs
 # `dpkg --purge ca-certificates` itself, last. No image may keep one: clients trust only the CA the pod mounts.

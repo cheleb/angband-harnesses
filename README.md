@@ -8,10 +8,11 @@ Apache-2.0. It was `angband-orca` until 2026-12-28.
 |-------|-------------|-----------|
 | `angband-agent-base` | Debian 13 and the contract: user 10001, `git`, `gh`, `curl`, `jq`, `ripgrep` | `ghcr.io/cheleb/angband-agent-base` |
 | `angband-agent-claude` | the base, and Claude Code | no: built where it's used |
-| `angband/orca:dev` | [Orca](#orca), with Claude Code | no |
+| `angband-agent-orca-base` | the same contract on Azul's JDK 21 image, with [Orca](#orca), `sbt`, `scala-cli` and `cs` | `ghcr.io/cheleb/angband-agent-orca-base` |
+| `angband-agent-claude-orca` | the Orca base, and Claude Code | no |
 
 ```sh
-make images          # the base and the harnesses' images, for this machine's architecture
+make images          # the bases and the harnesses' images, for this machine's architecture
 make smoke-images    # their smoke tests: no network, a read-only root, a fresh HOME, user 10001
 ```
 
@@ -20,10 +21,13 @@ in `harnesses/` starts with `FROM base`, and [`docker-bake.hcl`](docker-bake.hcl
 of a harness changes one layer, and the same recipe goes on any base.
 
 **An image with a harness is never published:** that would be redistributing someone else's program. CI builds them on both
-architectures, runs their smoke tests, and pushes the base only.
+architectures, runs their smoke tests, and pushes the bases only.
+
+**Two bases, one contract:** both run [`contract/install.sh`](contract/install.sh), and the smoke tests fail if their Debian
+releases differ.
 
 **Adding a harness:** `harnesses/<name>/` with a `Dockerfile`, a `smoke.sh` and, if its first run asks questions, a
-`wrapper.sh`; a target in `docker-bake.hcl`; a `smoke-<name>` in the `Makefile`. Its hosts and credentials are
+`wrapper.sh`; a target per base in `docker-bake.hcl`; a `smoke-<name>` for each in the `Makefile`. Its hosts and credentials are
 Angband's, never listed here.
 
 **Versions** are `ARG`s, bumped by Renovate. Parent images are pinned by digest.
@@ -31,7 +35,8 @@ Angband's, never listed here.
 # Orca
 
 An agent image with [Orca](https://github.com/VirtusLab/orca) (VirtusLab's deterministic workflows for coding agents).
-It still has a Dockerfile of its own, `image/`: moving it onto the shared contract is the plan's step 4.
+Its base is `orca/`; the harness goes on top, as on the other base. Until 2026-12-28 it was one image,
+`angband/orca:dev`, built from `image/`: the plan's step 5 moves Angband's `orca` profile off it.
 
 **Status:** plan 1 done (2026-12-07, [`plans/01-orca-image.md`](plans/01-orca-image.md)): the image builds for
 amd64 and arm64 and passes its smoke tests offline in CI. On Angband (OrbStack), Orca's flows open PRs, one at a
@@ -43,15 +48,15 @@ gate.
 ## Orca's image
 
 ```sh
-make image    # angband/orca:dev, for this machine's architecture
-make smoke    # the smoke tests: no network, a read-only root, a fresh HOME, user 10001
-make trust    # the native launchers take their trust store from JAVA_TOOL_OPTIONS (needs the network)
+docker buildx bake --load claude-orca    # angband-agent-claude-orca:dev, for this machine's architecture
+make smoke-claude-orca                   # its smoke tests
+make images trust                        # the native launchers take their trust store from JAVA_TOOL_OPTIONS (needs the network)
 ```
 
 | What | How |
 |------|-----|
 | Base | `azul-zulu:21` (JDK 21, Debian 13), pinned by digest |
-| Angband's contract | user 10001, `sh`, `git`, `gh`, `curl`, `claude`, `ripgrep`, `/usr/share/angband/contract` (`1`) and the label `io.angband.contract` |
+| Angband's contract | user 10001, `sh`, `git`, `gh`, `curl`, `jq`, `ripgrep`, `/usr/share/angband/contract` (`1`) and the label `io.angband.contract` |
 | Trust | no system CA bundle and an **empty Java trust store**. Angband's pods name the CA through the environment: `SSL_CERT_FILE` and the rest, and for Java, `JAVA_TOOL_OPTIONS` naming `/etc/angband/ca.p12` |
 | Home | `/workspace/home` in `/etc/passwd` too: scala-cli (a native binary) and the JVM take the home from there, not from `$HOME` |
 | Orca | `orca-shell` at a pinned version (`ORCA_VERSION`). `/usr/local/bin/orca` runs it with `scala-cli`, as Orca's own shim does, but never `latest.release` |
@@ -66,13 +71,14 @@ downloaded from Maven Central, through Angband's gateway and cache.
 **Disk:** a Scala build fills `HOME` with several hundred MB (coursier's cache, sbt's boot and its own cache):
 248 MB for a small sbt project with cats and munit. Angband's `orca` profile gives the workspace 10 Gi.
 
-**Versions** are `ARG`s in `image/Dockerfile`, bumped by Renovate. The scala-cli, cs and sbt downloads are checked
+**Versions** are `ARG`s in `orca/Dockerfile`, bumped by Renovate. The scala-cli, cs and sbt downloads are checked
 against GitHub's SHA-256 digests, which a version bump must update too.
 
 ## Running it on Angband
 
 **The cluster's side** (once, by its admin):
-- **The image:** `make image` on the cluster's node (OrbStack: the local Docker). It isn't published yet.
+- **The image:** `angband-agent-claude-orca`, built on the cluster's node (OrbStack: the local Docker): it has a harness, so
+  it isn't published.
 - **A profile naming it** in the chart's values, `agents.profiles.orca`: the image, and the grant of the profile
   `repo-rw` (a GitHub App token scoped to the repository, plus federated Anthropic). Angband's OrbStack values have one
   (angband-synth#50).

@@ -2,8 +2,7 @@
 # The native launchers honour JAVA_TOOL_OPTIONS's trust store (Angband's 7f stage 2, decision 4). Needs the network:
 # offline, a download fails on the name before TLS. Every download here fails on the certificate: given a trust store
 # with no CA, a launcher that took it can trust no server. Without it, it would trust the CAs built into it.
-#   docker run --rm --read-only --tmpfs /tmp --tmpfs /workspace:uid=10001,gid=10001 \
-#     -e HOME=/workspace/home -v "$PWD/image/trust.sh:/trust.sh:ro" angband/orca:dev sh /trust.sh
+# make trust runs it.
 set -u
 fail=0
 ok() { echo "PASS  $1"; }

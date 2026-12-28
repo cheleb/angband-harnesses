@@ -5,7 +5,7 @@
   ],
   "customManagers": [
     {
-      "description": "Versions pinned in Dockerfile ARGs, each under a '# renovate: datasource=… depName=…' comment (image/Dockerfile)",
+      "description": "Versions pinned in Dockerfile ARGs, each under a '# renovate: datasource=… depName=…' comment",
       "customType": "regex",
       "managerFilePatterns": ["/(^|/)Dockerfile$/"],
       "matchStrings": [

@@ -1,16 +1,32 @@
-# The images (angband-synth, plans/agent-images.md): a base, then one harness as the last layers. A harness's recipe says
-# `FROM base`; the context named `base` here says which one. `docker buildx bake` builds all of them.
+# The images (angband-synth, plans/agent-images.md): two bases, with the same contract/, then one harness as the last
+# layers. A harness's recipe says `FROM base`; the context named `base` here says which one, so claude has one recipe,
+# with or without Orca. `docker buildx bake` builds all of them.
 variable "TAG" { default = "dev" }
 
-group "default" { targets = ["base", "claude"] }
+group "default" { targets = ["base", "orca-base", "claude", "claude-orca"] }
+# What CI publishes: never an image with a harness.
+group "bases" { targets = ["base", "orca-base"] }
 
 target "base" {
-  dockerfile = "base.Dockerfile"
-  tags       = ["angband-agent-base:${TAG}"]
+  context  = "base"
+  contexts = { contract = "contract" }
+  tags     = ["angband-agent-base:${TAG}"]
+}
+
+target "orca-base" {
+  context  = "orca"
+  contexts = { contract = "contract" }
+  tags     = ["angband-agent-orca-base:${TAG}"]
 }
 
 target "claude" {
   context  = "harnesses/claude"
   contexts = { base = "target:base" }
   tags     = ["angband-agent-claude:${TAG}"]
+}
+
+target "claude-orca" {
+  context  = "harnesses/claude"
+  contexts = { base = "target:orca-base" }
+  tags     = ["angband-agent-claude-orca:${TAG}"]
 }

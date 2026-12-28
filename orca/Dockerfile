@@ -1,18 +1,10 @@
-# The Orca agent image (plans/01-orca-image.md): Angband's agent image contract, version 1, plus a JDK, scala-cli,
-# sbt, coursier's CLI and Orca. Orca and its built-in flows are resolved at build time, into a read-only repository
-# that coursier reads before Maven Central: they never download anything. A project's own dependencies are
-# downloaded at run time, through Angband's gateway and cache (Angband's plans/phase-7f-stage-2.md).
+# angband-agent-orca-base (plans/01-orca-image.md): Angband's agent image contract on Azul's JDK image, plus scala-cli,
+# sbt, coursier's CLI and Orca, and no harness: that goes on top (harnesses/, docker-bake.hcl). Orca and its built-in
+# flows are resolved at build time, into a read-only repository that coursier reads before Maven Central: they never
+# download anything. A project's own dependencies are downloaded at run time, through Angband's gateway and cache
+# (Angband's plans/phase-7f-stage-2.md).
 
-ARG ZULU=azul-zulu:21@sha256:a7ada469d641bc4ecc38783c5fba3914ed40632267609b7f1b73176a2e787e4a
-# Only to install claude with npm (it needs Node 22 or later): the image gets the native binary alone.
-ARG NODE=node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6
-
-FROM ${NODE} AS claude-build
-# renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG CLAUDE_CODE_VERSION=2.1.358
-RUN npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
-
-FROM ${ZULU}
+FROM azul-zulu:21@sha256:a7ada469d641bc4ecc38783c5fba3914ed40632267609b7f1b73176a2e787e4a
 ARG TARGETARCH
 # renovate: datasource=github-releases depName=cli/cli extractVersion=^v(?<version>.+)$
 ARG GH_VERSION=2.108.0
@@ -32,20 +24,16 @@ ARG COURSIER_SHA256_ARM64=dc85935416e54047233a9ffa449636b02673c5d8bbb6468e949f2f
 # renovate: datasource=maven depName=org.virtuslab:orca-shell_3
 ARG ORCA_VERSION=0.2.3
 
-# The contract layer, as Angband's images/agent, except the user's home: /workspace/home, Angband's HOME for agents
-# (the workspace volume). scala-cli (a native binary) and the JVM take the home from /etc/passwd, not from $HOME.
+# The contract, as every base (contract/install.sh). Debian's CA bundle stays until the downloads below are done.
+# `contract` is a named context (docker-bake.hcl).
+COPY --from=contract . /tmp/contract/
+RUN KEEP_CA=1 sh /tmp/contract/install.sh && rm -rf /tmp/contract
 # procps for /usr/bin/kill: Orca interrupts its agent CLIs with `kill -INT <pid>` when a turn settles, a program the
-# JVM starts (a shell's builtin doesn't count). The rest: gh from GitHub's apt repository (its key kept in the repo,
-# fingerprint 7F38BBB59D064DBCB3D84D725612B36462313325), user 10001, the contract file.
-COPY github-cli.asc /etc/apt/keyrings/github-cli.asc
+# JVM starts (a shell's builtin doesn't count).
 RUN set -eu; \
     apt-get update; \
-    apt-get install -y --no-install-recommends ca-certificates curl git ripgrep procps; \
-    echo "deb [signed-by=/etc/apt/keyrings/github-cli.asc] https://cli.github.com/packages stable main" \
-      > /etc/apt/sources.list.d/github-cli.list; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends "gh=${GH_VERSION}"; \
-    rm /etc/apt/sources.list.d/github-cli.list; \
+    apt-get install -y --no-install-recommends procps; \
+    rm -rf /var/lib/apt/lists/*; \
     case "$TARGETARCH" in \
       amd64) arch=x86_64 sum=$SCALA_CLI_SHA256_AMD64 cssum=$COURSIER_SHA256_AMD64 ;; \
       arm64) arch=aarch64 sum=$SCALA_CLI_SHA256_ARM64 cssum=$COURSIER_SHA256_ARM64 ;; \
@@ -67,13 +55,7 @@ RUN set -eu; \
     echo "$SBT_SHA256  /tmp/sbt.tgz" | sha256sum -c -; \
     tar -xzf /tmp/sbt.tgz -C /opt; \
     ln -s /opt/sbt/bin/sbt /usr/local/bin/sbt; \
-    rm /tmp/sbt.tgz; \
-    rm -rf /var/lib/apt/lists/*; \
-    groupadd -g 10001 agent; \
-    useradd -u 10001 -g 10001 -M -d /workspace/home -s /bin/sh agent; \
-    mkdir -p /usr/share/angband; \
-    echo 1 > /usr/share/angband/contract
-COPY --from=claude-build /usr/local/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe /usr/local/bin/claude
+    rm /tmp/sbt.tgz
 COPY --chmod=755 scala-cli cs orca /usr/local/bin/
 COPY --chmod=644 trust-props /usr/local/lib/orca-trust-props
 # angband-orca's own flows (the built-in ones with the tests as a gate) and their shared code. The orca wrapper links
@@ -84,8 +66,7 @@ LABEL io.angband.contract="1"
 # COURSIER_REPOSITORIES: the image's repository (below), then Maven Central. coursier's cache is its default, in HOME
 # (writable); a file: repository is read in place, never copied there.
 ENV ORCA_VERSION=${ORCA_VERSION} \
-    COURSIER_REPOSITORIES="file:///opt/orca/coursier/https/repo1.maven.org/maven2|central" \
-    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 USE_BUILTIN_RIPGREP=0
+    COURSIER_REPOSITORIES="file:///opt/orca/coursier/https/repo1.maven.org/maven2|central"
 # Everything Orca and its built-in flows need, resolved now into a coursier cache, /opt/orca/coursier, whose
 # https/repo1.maven.org/maven2 is laid out as a Maven repository: the image's repository, read-only at run time. The shell;
 # every built-in flow compiled, as Orca's shell does (--dep pins the orca library); and a script with a built-in
