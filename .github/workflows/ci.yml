@@ -4,8 +4,88 @@ on:
   pull_request:
 permissions: {contents: read}
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  # The image on both architectures, each on a native runner, then the smoke tests with no network (decision 9).
+  # The base and the harnesses' images (docker-bake.hcl) on both architectures, each on a native runner, then the smoke
+  # tests with no network. Built, not pushed: an image with a harness is never published (angband-synth,
+  # plans/agent-images.md).
+  images:
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          load: true
+          set: |
+            base.cache-from=type=gha,scope=base-${{ matrix.runner }}
+            base.cache-to=type=gha,scope=base-${{ matrix.runner }},mode=max
+            claude.cache-from=type=gha,scope=claude-${{ matrix.runner }}
+            claude.cache-to=type=gha,scope=claude-${{ matrix.runner }},mode=max
+      - run: make smoke-images
+
+  # The base alone, to GHCR, from main: one tag per architecture, then `main` for both (publish-base).
+  push-base:
+    if: github.event_name == 'push'
+    needs: images
+    strategy:
+      matrix:
+        include:
+          - {runner: ubuntu-latest, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions: {contents: read, packages: write}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          targets: base
+          push: true
+          set: |
+            base.tags=ghcr.io/cheleb/angband-agent-base:main-${{ matrix.arch }}
+            base.cache-from=type=gha,scope=base-${{ matrix.runner }}
+            base.labels.org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            base.labels.org.opencontainers.image.revision=${{ github.sha }}
+
+  publish-base:
+    needs: push-base
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {packages: write}
+    env:
+      IMAGE: ghcr.io/cheleb/angband-agent-base
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          docker buildx imagetools create -t "$IMAGE:main" "$IMAGE:main-amd64" "$IMAGE:main-arm64"
+          docker buildx imagetools inspect "$IMAGE:main"
+
+  # The Orca image on both architectures, each on a native runner, then the smoke tests with no network (decision 9).
   image:
     strategy:
       matrix:

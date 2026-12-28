@@ -1,8 +1,37 @@
-# angband-orca
+# angband-harnesses
 
-An [Angband Synth](https://github.com/cheleb/angband-synth) agent image with [Orca](https://github.com/VirtusLab/orca)
-(VirtusLab's deterministic workflows for coding agents), following Angband's agent image contract
-([guide page 10](https://github.com/cheleb/angband-synth/blob/master/docs/guide/10-agent-images.md)). Apache-2.0.
+[Angband Synth](https://github.com/cheleb/angband-synth)'s agent images: one per harness, following Angband's agent
+image contract ([guide page 10](https://github.com/cheleb/angband-synth/blob/master/docs/guide/10-agent-images.md)).
+Apache-2.0. It was `angband-orca` until 2026-12-28.
+
+| Image | What it has | Published |
+|-------|-------------|-----------|
+| `angband-agent-base` | Debian 13 and the contract: user 10001, `git`, `gh`, `curl`, `jq`, `ripgrep` | `ghcr.io/cheleb/angband-agent-base` |
+| `angband-agent-claude` | the base, and Claude Code | no: built where it's used |
+| `angband/orca:dev` | [Orca](#orca), with Claude Code | no |
+
+```sh
+make images          # the base and the harnesses' images, for this machine's architecture
+make smoke-images    # their smoke tests: no network, a read-only root, a fresh HOME, user 10001
+```
+
+**The harness goes last** ([the plan](https://github.com/cheleb/angband-synth/blob/master/plans/agent-images.md)). A recipe
+in `harnesses/` starts with `FROM base`, and [`docker-bake.hcl`](docker-bake.hcl) says which base that is: a new version
+of a harness changes one layer, and the same recipe goes on any base.
+
+**An image with a harness is never published:** that would be redistributing someone else's program. CI builds them on both
+architectures, runs their smoke tests, and pushes the base only.
+
+**Adding a harness:** `harnesses/<name>/` with a `Dockerfile`, a `smoke.sh` and, if its first run asks questions, a
+`wrapper.sh`; a target in `docker-bake.hcl`; a `smoke-<name>` in the `Makefile`. Its hosts and credentials are
+Angband's, never listed here.
+
+**Versions** are `ARG`s, bumped by Renovate. Parent images are pinned by digest.
+
+# Orca
+
+An agent image with [Orca](https://github.com/VirtusLab/orca) (VirtusLab's deterministic workflows for coding agents).
+It still has a Dockerfile of its own, `image/`: moving it onto the shared contract is the plan's step 4.
 
 **Status:** plan 1 done (2026-12-07, [`plans/01-orca-image.md`](plans/01-orca-image.md)): the image builds for
 amd64 and arm64 and passes its smoke tests offline in CI. On Angband (OrbStack), Orca's flows open PRs, one at a
@@ -11,7 +40,7 @@ time or several at once in worktrees, reaching only Anthropic and GitHub. Angban
 builds that download their dependencies through Angband's artifact cache, and flows that run the project's tests as a
 gate.
 
-## The image
+## Orca's image
 
 ```sh
 make image    # angband/orca:dev, for this machine's architecture
