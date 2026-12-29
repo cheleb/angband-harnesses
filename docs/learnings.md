@@ -47,3 +47,9 @@ What building the Orca image taught, in the style of Angband's `docs/learnings.m
   works offline, and holds Google's terms and a consent to data collection: a wrapper that marked it done would hide both.
 - **`agy` replaces a model name it doesn't know with its default,** with one line in the terminal. It wants the exact name,
   effort included (`Gemini 3.6 Flash (Low)`): the smoke test looks it up in `agy models`, which answers with no network.
+- **Having a harness on the `PATH` doesn't make Orca use it.** Orca 0.2.3 has a backend for `agy`, but its default stays `claude`: on an
+  image without it, a run failed with `Cannot run program "claude"`. The harness's recipe now says who Orca's agent is, and a smoke
+  test reads the line where a flow announces its agents, with no network.
+- **Orca's small tasks have a model of their own, and settings can't change it for `agy`** (`gemini-4-hydrogen-low`). If a key couldn't use
+  it, a repository's first run would stop at once, as finding its format, lint and test commands is one of those tasks. A free key can (checked 2026-12-29).
+- **Orca finds its settings in `/etc/passwd`'s home,** not in `$HOME`, like any JVM: a test with another `HOME` reads the usual file.

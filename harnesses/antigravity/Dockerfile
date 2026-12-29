@@ -23,6 +23,8 @@ FROM base
 # agy on the PATH is a wrapper: without a setting it writes, agy ignores the key and waits for a Google sign-in
 # (wrapper.sh).
 COPY --link --chmod=755 wrapper.sh /usr/local/bin/agy
+# For Orca, on its base: the orca wrapper gives it to a HOME that has no settings (orca/orca).
+COPY --link --chmod=644 orca.properties /usr/share/angband/orca.properties
 # The binary knows it; agy's documentation doesn't.
 ENV AGY_CLI_DISABLE_AUTO_UPDATE=1
 # Last: a new version changes this layer alone.

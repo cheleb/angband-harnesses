@@ -12,5 +12,11 @@ for f in /usr/share/angband-orca/flows/*.sc; do
   t="$flows/$(basename "$f")"
   if [ -L "$t" ] || [ ! -e "$t" ]; then ln -sfn "$f" "$t"; fi
 done
+# The harness's settings for Orca, whose own default is claude: a harness that isn't claude brings this file. Copied, so
+# `orca config` can change it, and never over a file that's already there.
+settings="${flows%/flows}/settings.properties"
+if [ -r /usr/share/angband/orca.properties ] && [ ! -e "$settings" ]; then
+  cp /usr/share/angband/orca.properties "$settings"
+fi
 exec scala-cli run --workspace "$ws" --quiet --verbose \
   --dep "org.virtuslab::orca-shell:${ORCA_VERSION:?}" --main-class orca.shell.Main -- "$@"
