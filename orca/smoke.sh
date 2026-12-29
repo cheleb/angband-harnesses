@@ -26,6 +26,21 @@ done
 for n in quick_tested implement_tested; do
   orca view "$n" 2>/dev/null | grep -q "TestGate" && ok "orca resolves $n by name" || ko "orca view $n: $(orca view "$n" 2>&1 | tail -2 | tr '\n' ' ')"
 done
+# Orca's agent is the image's harness: a flow says which agents it uses before its first call, which fails here (no network).
+# Without a harness's settings, that's Orca's default, claude.
+agents() { # the agents a flow announces
+  (r=$(mktemp -d); cd "$r" && git init -q && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m t \
+    && timeout 300 orca run quick "a task" 2>&1 </dev/null | grep -o 'agents: planning=.*')
+}
+want=claude; [ ! -r /usr/share/angband/orca.properties ] || want=$(sed -n 's/^codingAgent = //p' /usr/share/angband/orca.properties)
+a=$(agents)
+case "$a" in
+  *"planning=$want:"*"coding=$want:"*"review=$want:"*) ok "Orca's agents: $want" ;;
+  *) ko "Orca's agents, not $want: '$a'" ;;
+esac
+echo 'reviewAgent = codex' > "$HOME/.config/orca/settings.properties"
+a=$(agents)
+case "$a" in *"review=codex"*) ok "Orca's settings already in HOME, kept" ;; *) ko "Orca's settings in HOME: '$a'" ;; esac
 # Orca and its flows came from the image's repository: nothing downloaded, nothing copied into coursier's cache.
 n=$(find "$HOME/.cache/coursier" -name '*.jar' 2>/dev/null | wc -l)
 [ "$n" -eq 0 ] && ok "no jar in HOME's coursier cache" || ko "$n jars in HOME's coursier cache"

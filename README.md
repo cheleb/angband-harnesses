@@ -11,7 +11,7 @@ Apache-2.0. It was `angband-orca` until 2026-12-28.
 | `angband-agent-antigravity` | the base, and Antigravity CLI (`agy`) | no |
 | `angband-agent-orca-base` | the same contract on Azul's JDK 21 image, with [Orca](#orca), `sbt`, `scala-cli` and `cs` | `ghcr.io/cheleb/angband-agent-orca-base` |
 | `angband-agent-claude-orca` | the Orca base, and Claude Code | no |
-| `angband-agent-antigravity-orca` | the Orca base, and Antigravity CLI. Orca's flows don't run `agy` yet | no |
+| `angband-agent-antigravity-orca` | the Orca base, and Antigravity CLI: [Orca's flows run `agy`](#orcas-agent-is-the-images-harness) | no |
 
 ```sh
 make images          # the bases and the harnesses' images, for this machine's architecture
@@ -29,8 +29,8 @@ architectures, runs their smoke tests, and pushes the bases only.
 releases differ.
 
 **Adding a harness:** `harnesses/<name>/` with a `Dockerfile`, a `smoke.sh` and, if its first run asks questions, a
-`wrapper.sh`; a target per base in `docker-bake.hcl`; a `smoke-<name>` for each in the `Makefile`. Its hosts and credentials are
-Angband's, never listed here.
+`wrapper.sh`; an `orca.properties` that makes it Orca's agent; a target per base in `docker-bake.hcl`; a `smoke-<name>` for
+each in the `Makefile`. Its hosts and credentials are Angband's, never listed here.
 
 **Versions** are `ARG`s, bumped by Renovate. Parent images are pinned by digest. `agy`'s two checksums are in its recipe too:
 a version bump must update them, or the build stops.
@@ -114,6 +114,19 @@ cost. Use `exec -T` to pipe a prompt (`… -- orca run review.sc < diff`).
 
 **`.orca/settings.properties`:** a repository's first run writes it, from the stack Orca detects (format, lint and
 test commands), and commits it with the PR. Review it: it's the repository's own settings, which later runs read.
+
+## Orca's agent is the image's harness
+
+Orca's default agent is `claude`. A harness that isn't `claude` brings an `orca.properties`, and the `orca` wrapper copies it to
+`~/.config/orca/settings.properties` when HOME has none. On `angband-agent-antigravity-orca`, planning, coding and review are
+`antigravity`, which Orca runs as `agy` with stream-json.
+
+- **The model** is Orca's own for `agy`, `gemini-4-hydrogen`, and `gemini-4-hydrogen-low` for small tasks (commit messages, choosing
+  the reviewers). Google's free tier has both. The model in `agy`'s settings doesn't count here: Orca passes its own.
+- **Another model or effort:** `codingAgent = antigravity:gemini-4-carbon-high`, or `antigravity@high`, in that file or in the
+  project's `.orca/settings.properties`, which wins. The small tasks' model is fixed in Orca.
+- **A project whose `.orca/settings.properties` names an agent** (`codingAgent = claude`) needs that agent's image: a run on another
+  one stops at the first call. Leave the agents out of the project's file, and each profile uses its own.
 
 ## Flows that run the tests: `quick_tested`, `implement_tested`
 
