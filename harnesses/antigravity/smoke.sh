@@ -38,4 +38,22 @@ with '{"modelProvider": "other"}'
 [ "$(jq -c . "$h/$s")" = '{"modelProvider":"other"}' ] && ok "another provider, kept" || ko "another provider: $(cat "$h/$s")"
 with 'not json'
 [ "$(cat "$h/$s")" = "not json" ] && ok "not JSON: left alone" || ko "not JSON: $(cat "$h/$s")"
+
+# The organization's Gemini: a project, no key.
+c=/usr/share/angband/google-credentials.json
+jq -r .private_key "$c" | grep -q '^-----BEGIN PRIVATE KEY-----$' && [ "$(jq -r .token_uri "$c")" = https://oauth2.googleapis.com/token ] \
+  && ok "the credentials file" || ko "the credentials file"
+printf '#!/bin/sh\necho "$AGY_ADC_AUTH $GOOGLE_CLOUD_PROJECT $GOOGLE_CLOUD_LOCATION $GOOGLE_APPLICATION_CREDENTIALS"\n' > "$fake"
+vertex() { env -u GEMINI_API_KEY HOME="$1" ANGBAND_AGY_BIN="$fake" GOOGLE_CLOUD_PROJECT=demo-proj agy -p hello; }
+h=$(mktemp -d); out=$(vertex "$h")
+g=.gemini/angband-google-credentials.json
+[ "$out" = "true demo-proj global $h/$g" ] && [ ! -e "$h/$s" ] && ok "a project: Vertex AI, no settings written" || ko "a project: $out"
+[ "$(jq -r '.project_id + " " + .token_uri' "$h/$g")" = "demo-proj https://oauth2.googleapis.com/token" ] \
+  && [ "$(ls -A "$h/.gemini")" = "${g#.gemini/}" ] && ok "a project: in its credentials file" || ko "a project: $(ls -A "$h/.gemini")"
+mkdir -p "$h/.gemini/antigravity-cli"; echo '{"modelProvider": "gemini", "model": "mine"}' > "$h/$s"; vertex "$h" >/dev/null
+[ "$(jq -c . "$h/$s")" = '{"model":"mine"}' ] && ok "a project: the key's provider taken out, the rest kept" || ko "a project: $(cat "$h/$s")"
+echo '{"modelProvider": "other"}' > "$h/$s"; vertex "$h" >/dev/null
+[ "$(jq -r .modelProvider "$h/$s")" = other ] && ok "a project: another provider, kept" || ko "a project: $(cat "$h/$s")"
+out=$(env HOME="$h" ANGBAND_AGY_BIN="$fake" GOOGLE_CLOUD_PROJECT=demo-proj GEMINI_API_KEY=placeholder agy -p hello)
+[ "$out" = " demo-proj  " ] && ok "a project and a key: the key" || ko "a project and a key: $out"
 exit $fail
