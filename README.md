@@ -43,6 +43,9 @@ a version bump must update them, or the build stops.
   free key. With a paid key, choose another with `/model` (kept) or `--model` (one run); `agy models` lists them.
 - **Its first interactive start** shows Google's terms and asks whether Google may use your interactions (unticked). The
   image doesn't answer for you. `agy -p` doesn't ask.
+- **An organization's Gemini** (Vertex AI): with `GOOGLE_CLOUD_PROJECT` and no key, the wrapper sends `agy` there instead. The
+  Google credentials file it uses has a key made when the image is built, which opens nothing: Angband's gateway answers `agy`'s token
+  request. The model is `agy`'s own default, or yours.
 
 # Orca
 
