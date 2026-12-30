@@ -8,6 +8,7 @@ ko() { echo "FAIL  $1"; fail=1; }
 
 mkdir -p "$HOME" # as the pod's command does
 v=$(claude --version 2>&1) && ok "claude --version: $v" || ko "claude --version: $v"
+[ "$(/usr/share/angband/harnesses/claude --version 2>&1)" = "$v" ] && ok "its entry starts it" || ko "its entry doesn't start it"
 [ "${DISABLE_AUTOUPDATER:-}${USE_BUILTIN_RIPGREP:-}" = 10 ] && ok "claude's settings" || ko "claude's settings"
 
 fake=$(mktemp); printf '#!/bin/sh\necho "real claude: $*"\n' > "$fake"; chmod 755 "$fake"

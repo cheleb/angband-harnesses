@@ -62,7 +62,7 @@ COPY --chmod=644 trust-props /usr/local/lib/orca-trust-props
 # the flows into Orca's global flows directory, in HOME, so they run by name.
 COPY flows/ /usr/share/angband-orca/flows/
 COPY lib/ /usr/share/angband-orca/lib/
-LABEL io.angband.contract="1"
+LABEL io.angband.contract="2"
 # COURSIER_REPOSITORIES: the image's repository (below), then Maven Central. coursier's cache is its default, in HOME
 # (writable); a file: repository is read in place, never copied there.
 ENV ORCA_VERSION=${ORCA_VERSION} \
