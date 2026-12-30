@@ -8,6 +8,7 @@ ko() { echo "FAIL  $1"; fail=1; }
 
 mkdir -p "$HOME" # as the pod's command does
 v=$(agy --version 2>&1) && ok "agy --version: $v" || ko "agy --version: $v"
+[ "$(/usr/share/angband/harnesses/antigravity --version 2>&1)" = "$v" ] && ok "its entry starts it" || ko "its entry doesn't start it"
 [ "${AGY_CLI_DISABLE_AUTO_UPDATE:-}" = 1 ] && ok "agy's settings" || ko "agy's settings"
 # Without the provider's setting, this waits a minute for a sign-in.
 out=$(env -u GEMINI_API_KEY timeout 20 agy -p hello </dev/null 2>&1); code=$?

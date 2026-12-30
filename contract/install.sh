@@ -1,5 +1,5 @@
 #!/bin/sh
-# Angband's agent image contract, version 1 (angband-synth, docs/guide/10-agent-images.md), on a Debian image: git, gh,
+# Angband's agent image contract, version 2 (angband-synth, docs/guide/10-agent-images.md), on a Debian image: git, gh,
 # curl, the tools the harnesses' wrappers need, user 10001 and the contract file. Every base runs it, as root:
 #   COPY --from=contract . /tmp/contract/
 #   RUN GH_VERSION=… sh /tmp/contract/install.sh
@@ -24,8 +24,9 @@ rm -rf /var/lib/apt/lists/*
 # /etc/passwd, not from $HOME.
 groupadd -g 10001 agent
 useradd -u 10001 -g 10001 -M -d /workspace/home -s /bin/sh agent
-mkdir -p /usr/share/angband
-echo 1 > /usr/share/angband/contract
+# harnesses/ is empty here: each harness's recipe adds its entry, its name linked to its program.
+mkdir -p /usr/share/angband/harnesses
+echo 2 > /usr/share/angband/contract
 
 if [ "${KEEP_CA:-}" != 1 ]; then
   dpkg --purge ca-certificates

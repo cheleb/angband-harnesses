@@ -5,7 +5,7 @@ ARG GH_VERSION=2.108.0
 # `contract` is a named context (docker-bake.hcl): this repository's contract/.
 COPY --from=contract . /tmp/contract/
 RUN sh /tmp/contract/install.sh && rm -rf /tmp/contract
-LABEL io.angband.contract="1"
+LABEL io.angband.contract="2"
 USER 10001
 WORKDIR /workspace
 CMD ["sleep", "infinity"]

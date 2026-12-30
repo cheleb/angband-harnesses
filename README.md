@@ -1,7 +1,7 @@
 # angband-harnesses
 
 [Angband Synth](https://github.com/cheleb/angband-synth)'s agent images: one per harness, following Angband's agent
-image contract ([guide page 10](https://github.com/cheleb/angband-synth/blob/master/docs/guide/10-agent-images.md)).
+image contract, version 2 ([guide page 10](https://github.com/cheleb/angband-synth/blob/master/docs/guide/10-agent-images.md)).
 Apache-2.0. It was `angband-orca` until 2026-12-28.
 
 | Image | What it has | Published |
@@ -28,7 +28,11 @@ architectures, runs their smoke tests, and pushes the bases only.
 **Two bases, one contract:** both run [`contract/install.sh`](contract/install.sh), and the smoke tests fail if their Debian
 releases differ.
 
-**Adding a harness:** `harnesses/<name>/` with a `Dockerfile`, a `smoke.sh` and, if its first run asks questions, a
+**Each harness says it's there:** an entry in `/usr/share/angband/harnesses/`, its name linked to its program, and the same as a
+label (`io.angband.harness.antigravity="agy"`). Angband refuses to start an agent on an image without its profile's harness, and
+`angband open` runs that entry. It needs an Angband from 2026-12-30 or later: an older one refuses version 2.
+
+**Adding a harness:** `harnesses/<name>/` with a `Dockerfile` that adds that entry and label, a `smoke.sh` and, if its first run asks questions, a
 `wrapper.sh`; an `orca.properties` that makes it Orca's agent; a target per base in `docker-bake.hcl`; a `smoke-<name>` for
 each in the `Makefile`. Its hosts and credentials are Angband's, never listed here.
 

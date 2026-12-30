@@ -8,9 +8,14 @@ ko() { echo "FAIL  $1"; fail=1; }
 check() { name=$1; shift; if out=$("$@" 2>&1); then ok "$name"; else ko "$name: $(echo "$out" | tail -3 | tr '\n' ' ')"; fi; }
 
 [ "$(id -u):$(id -g)" = 10001:10001 ] && ok "user 10001" || ko "user $(id -u):$(id -g)"
-[ "$(cat /usr/share/angband/contract)" = 1 ] && ok "contract 1" || ko "contract file"
+[ "$(cat /usr/share/angband/contract)" = 2 ] && ok "contract 2" || ko "contract file"
 [ ! -e /etc/ssl/certs/ca-certificates.crt ] && ok "no system CA bundle" || ko "a system CA bundle"
 [ "$(getent passwd 10001 | cut -d: -f6)" = /workspace/home ] && ok "home /workspace/home" || ko "home $(getent passwd 10001)"
+# Each entry is a harness's program, or a link to one: Angband runs it to open the harness. A base has none.
+for h in /usr/share/angband/harnesses/*; do
+  [ -e "$h" ] || [ -L "$h" ] || continue
+  [ -f "$h" ] && [ -x "$h" ] && ok "harness ${h##*/}: $(readlink "$h")" || ko "harness ${h##*/} is no program: $(readlink "$h")"
+done
 for t in sh mkdir sleep head tr grep curl jq rg; do command -v "$t" >/dev/null && ok "$t" || ko "missing $t"; done
 check "git --version" git --version
 check "gh --version" gh --version

@@ -27,6 +27,8 @@ RUN set -eu; \
       private_key: $key, client_email: "nobody@angband-placeholder.iam.gserviceaccount.com", client_id: "1", \
       token_uri: "https://oauth2.googleapis.com/token"}' > /out/google-credentials.json; \
     rm /tmp/throwaway.pem
+# Its entry in the contract: the harness's name, linked to its program.
+RUN mkdir -p /out/harnesses && ln -s /usr/local/bin/agy /out/harnesses/antigravity
 
 FROM base
 # agy on the PATH is a wrapper: without a setting it writes, agy ignores the key and waits for a Google sign-in
@@ -35,6 +37,8 @@ COPY --link --chmod=755 wrapper.sh /usr/local/bin/agy
 # For Orca, on its base: the orca wrapper gives it to a HOME that has no settings (orca/orca).
 COPY --link --chmod=644 orca.properties /usr/share/angband/orca.properties
 COPY --link --chmod=644 --from=build /out/google-credentials.json /usr/share/angband/google-credentials.json
+COPY --link --from=build /out/harnesses/ /usr/share/angband/harnesses/
+LABEL io.angband.harness.antigravity="agy"
 # The binary knows it; agy's documentation doesn't.
 ENV AGY_CLI_DISABLE_AUTO_UPDATE=1
 # Last: a new version changes this layer alone.
