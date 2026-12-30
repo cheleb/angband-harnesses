@@ -42,6 +42,8 @@ jobs:
       - run: make trust
 
   # The bases alone, to GHCR, from main: one tag per architecture, then `main` for both (publish-bases).
+  # Their digest changes only with their content, since angband-synth pins it (Renovate): no commit in a label, nor in
+  # a provenance record, which names the CI run too. publish-bases' log says which digest a commit published.
   push-bases:
     if: github.event_name == 'push'
     needs: images
@@ -68,13 +70,13 @@ jobs:
           source: .
           targets: bases
           push: true
+          provenance: false
           set: |
             base.tags=ghcr.io/cheleb/angband-agent-base:main-${{ matrix.arch }}
             base.cache-from=type=gha,scope=base-${{ matrix.runner }}
             orca-base.tags=ghcr.io/cheleb/angband-agent-orca-base:main-${{ matrix.arch }}
             orca-base.cache-from=type=gha,scope=orca-base-${{ matrix.runner }}
             *.labels.org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            *.labels.org.opencontainers.image.revision=${{ github.sha }}
 
   publish-bases:
     needs: push-bases
