@@ -55,3 +55,9 @@ What building the Orca image taught, in the style of Angband's `docs/learnings.m
 - **Orca finds its settings in `/etc/passwd`'s home,** not in `$HOME`, like any JVM: a test with another `HOME` reads the usual file.
 - **On Vertex AI, `agy` takes the project from the credentials file, not from `GOOGLE_CLOUD_PROJECT`.** Our first test had the same value in
   both, and hid it. With no project in the file, it doesn't use Vertex AI at all. A test value should differ wherever it may come from.
+
+## Publishing the bases
+
+- **An image's digest covers more than its content.** Each push to `main` gave the bases a new digest, so Renovate opened a pull request in
+  angband-synth, with 30 minutes of e2e, for the same layers. The commit in a label was one cause; buildx's provenance record, attached by default,
+  was the other: it names the commit and the CI run. Without the label but with the record, two builds in a row still had two digests.
